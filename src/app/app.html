@@ -1,0 +1,102 @@
+<a class="skip" href="#continut" (click)="skip($event)">{{ 'skip' | t }}</a>
+
+<div class="shell">
+  <aside class="side" [class.open]="settingsOpen()">
+    <a class="brand" routerLink="/" [attr.aria-label]="'brand.home' | t">
+      <span class="brand-mark"><app-icon name="logo" [size]="24" [stroke]="2.2" /></span>
+      <span class="brand-text">
+        <span class="brand-name">InclusiveInc</span>
+        <span class="brand-sub">{{ 'brand.tagline' | t }}</span>
+      </span>
+    </a>
+
+    <nav class="side-nav" [attr.aria-label]="'nav.label' | t">
+      @for (n of nav; track n.path) {
+        <a [routerLink]="n.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: n.exact }"
+          ariaCurrentWhenActive="page">
+          <app-icon [name]="n.icon" />{{ n.key | t }}
+        </a>
+      }
+    </nav>
+
+    <section class="a11y-panel" [attr.aria-label]="'a11y.title' | t">
+      <h2 class="eyebrow">{{ 'a11y.title' | t }}</h2>
+
+      <div class="field">
+        <span id="size-label">{{ 'a11y.size' | t }}</span>
+        <div class="seg" role="group" aria-labelledby="size-label">
+          @for (s of sizes; track s.v) {
+            <button type="button" [attr.aria-pressed]="a11y.textSize() === s.v" [attr.aria-label]="s.key | t"
+              [style.font-size.px]="s.px" (click)="a11y.textSize.set(s.v)">A</button>
+          }
+        </div>
+      </div>
+
+      <label class="switch"><span>{{ 'a11y.contrast' | t }}</span>
+        <input type="checkbox" role="switch" [checked]="a11y.contrast()" (change)="a11y.contrast.set(!a11y.contrast())" />
+      </label>
+      <label class="switch"><span>{{ 'a11y.spacing' | t }}</span>
+        <input type="checkbox" role="switch" [checked]="a11y.spacing()" (change)="a11y.spacing.set(!a11y.spacing())" />
+      </label>
+      <label class="switch"><span>{{ 'a11y.motion' | t }}</span>
+        <input type="checkbox" role="switch" [checked]="a11y.reduceMotion()" (change)="a11y.reduceMotion.set(!a11y.reduceMotion())" />
+      </label>
+
+      <div class="field">
+        <span id="lang-label">{{ 'a11y.lang' | t }}</span>
+        <div class="seg" role="group" aria-labelledby="lang-label">
+          <button type="button" lang="ro" [attr.aria-pressed]="i18n.lang() === 'ro'" (click)="i18n.lang.set('ro')">Română</button>
+          <button type="button" lang="en" [attr.aria-pressed]="i18n.lang() === 'en'" (click)="i18n.lang.set('en')">English</button>
+        </div>
+      </div>
+    </section>
+  </aside>
+
+  <div class="main-wrap">
+    <header class="topbar">
+      <a class="brand brand-mobile" routerLink="/" [attr.aria-label]="'brand.home' | t">
+        <span class="brand-mark"><app-icon name="logo" [size]="22" [stroke]="2.2" /></span>
+        <span class="brand-name">InclusiveInc</span>
+      </a>
+      <span class="demo-pill">{{ 'demo.pill' | t }}</span>
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-outline" (click)="readPage()"
+          [attr.aria-label]="(speech.owner() === 'page' && speech.state() !== 'idle' ? 'top.stopReading' : 'top.readPage') | t"
+          [attr.aria-pressed]="speech.owner() === 'page' && speech.state() !== 'idle'">
+          @if (speech.owner() === 'page' && speech.state() !== 'idle') {
+            <app-icon name="stop" /><span class="lbl">{{ 'top.stopReading' | t }}</span>
+          } @else {
+            <app-icon name="sound" /><span class="lbl">{{ 'top.readPage' | t }}</span>
+          }
+        </button>
+        <button type="button" class="btn btn-outline icon-only settings-toggle" [attr.aria-expanded]="settingsOpen()"
+          [attr.aria-label]="'a11y.title' | t" (click)="settingsOpen.set(!settingsOpen())">
+          <span aria-hidden="true" class="aa">Aa</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="continut">
+      <router-outlet />
+    </main>
+  </div>
+</div>
+
+<nav class="bottom-nav" [attr.aria-label]="'nav.label' | t">
+  @for (n of nav.slice(0, 4); track n.path) {
+    <a [routerLink]="n.path" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: n.exact }" ariaCurrentWhenActive="page">
+      <app-icon [name]="n.icon" [size]="24" /><span>{{ n.key | t }}</span>
+    </a>
+  }
+</nav>
+
+<div class="toasts" aria-live="polite" aria-atomic="false">
+  @for (t of toasts.toasts(); track t.id) {
+    <div class="toast" [class]="'toast toast-' + t.tone">
+      <span>{{ t.text }}</span>
+      <button type="button" class="toast-x" [attr.aria-label]="'close' | t" (click)="toasts.dismiss(t.id)">
+        <app-icon name="x" [size]="18" />
+      </button>
+    </div>
+  }
+</div>
