@@ -10,8 +10,9 @@ export class OcrService {
 
   private worker() {
     if (!this.workerPromise) {
-      this.workerPromise = import('tesseract.js').then(({ createWorker }) =>
-        createWorker('ron', 1, {
+      // tesseract.js is CommonJS: depending on the bundler, createWorker sits on the module or on its default export.
+      this.workerPromise = import('tesseract.js').then((m: any) =>
+        (m.createWorker ?? m.default?.createWorker)('ron', 1, {
           logger: (m: any) => {
             if (m.status === 'recognizing text' && this.onProgress) {
               const p = m.progress as number;
