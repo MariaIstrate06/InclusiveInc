@@ -1,0 +1,126 @@
+@if (item(); as it) {
+  <div class="page">
+    <header class="page-head">
+      <a routerLink="/transcrieri" class="back"><app-icon name="back" [size]="18" />{{ 'live.back' | t }}</a>
+      <div class="row-between wrap">
+        <div>
+          <h1 class="break">{{ it.name }}</h1>
+          <p class="lead">
+            {{ ('kind.' + it.kind) | t }} · {{ cues().length }} {{ 'lib.segments' | t }}
+            @if (flagged()) { · <span class="badge badge-sun">{{ flagged() }} {{ (flagged() === 1 ? 'media.toCheck1' : 'media.toCheckN') | t }}</span> }
+          </p>
+        </div>
+        @if (cues().length) {
+          <div class="btn-row">
+            @if (isMedia(it)) {
+              <button type="button" class="btn btn-outline" (click)="exportSrt()"><app-icon name="download" />SRT</button>
+              <button type="button" class="btn btn-outline" (click)="exportVtt()"><app-icon name="download" />VTT</button>
+            }
+            <button type="button" class="btn btn-primary" (click)="exportTxt()"><app-icon name="download" />{{ 'media.text' | t }}</button>
+          </div>
+        }
+      </div>
+    </header>
+
+    <div class="split" [class.single]="!isMedia(it)">
+      @if (isMedia(it)) {
+        <section class="stack" [attr.aria-label]="'media.player' | t">
+          <div class="video-wrap" [class.audio]="it.mediaType === 'audio'">
+            <video #video [src]="it.mediaUrl" controls playsinline preload="metadata"
+              (timeupdate)="onTime(video)" (seeked)="onTime(video)" (play)="playing.set(true)" (pause)="playing.set(false)"
+              [attr.aria-label]="it.name"></video>
+            @if (activeCue(); as c) {
+              <p class="subtitle" [class]="'subtitle sub-' + subSize() + ' bg-' + subBg()" aria-hidden="true">
+                @if (showSpeaker()) { <span class="sub-speaker">[{{ c.speaker }}]</span> }{{ c.text }}
+              </p>
+            }
+          </div>
+
+          <div class="card">
+            <h2 class="h-sm">{{ 'media.look' | t }}</h2>
+            <div class="row-wrap">
+              <label class="field-col">{{ 'media.size' | t }}
+                <select [value]="subSize()" (change)="subSize.set($any($event.target).value)">
+                  <option value="m">{{ 'media.sizeM' | t }}</option>
+                  <option value="l">{{ 'media.sizeL' | t }}</option>
+                  <option value="xl">{{ 'media.sizeXL' | t }}</option>
+                </select>
+              </label>
+              <label class="field-col">{{ 'media.bg' | t }}
+                <select [value]="subBg()" (change)="subBg.set($any($event.target).value)">
+                  <option value="solid">{{ 'media.bgSolid' | t }}</option>
+                  <option value="soft">{{ 'media.bgSoft' | t }}</option>
+                </select>
+              </label>
+              <label class="check"><input type="checkbox" [checked]="showSpeaker()" (change)="showSpeaker.set(!showSpeaker())" />
+                {{ 'media.speaker' | t }}</label>
+            </div>
+          </div>
+
+          @if (!it.sample) {
+            <div class="card">
+              <h2 class="h-sm">{{ 'media.generate' | t }}</h2>
+              <p class="muted">{{ 'media.generateHint' | t }}</p>
+              <div class="btn-row">
+                <button type="button" class="btn" [class.btn-primary]="!assisting()" [class.btn-danger]="assisting()"
+                  [disabled]="!speech.sttSupported" (click)="assist()">
+                  <app-icon [name]="assisting() ? 'stop' : 'mic'" />{{ (assisting() ? 'media.assistStop' : 'media.assist') | t }}
+                </button>
+                <button type="button" class="btn btn-outline" (click)="addCue()"><app-icon name="edit" />{{ 'media.addCue' | t }}</button>
+              </div>
+            </div>
+          }
+        </section>
+      }
+
+      <section class="card transcript" aria-labelledby="tr-h">
+        <h2 id="tr-h" class="h-sm">{{ 'media.transcript' | t }}</h2>
+        <ol class="cues">
+          @for (c of cues(); track c.id) {
+            <li [id]="'cue-' + c.id" class="cue" [class.on]="activeCue()?.id === c.id" [class.flag]="c.flagged">
+              @if (isMedia(it)) {
+                <button type="button" class="cue-time" [attr.aria-label]="('media.jump' | t) + ' ' + clock(c.start)" (click)="seek(c)">{{ clock(c.start) }}</button>
+              } @else {
+                <span class="cue-time static">{{ clock(c.start) }}</span>
+              }
+              <div class="cue-body">
+                <span class="who" [class.alt]="c.speaker !== cues()[0]?.speaker">{{ c.speaker }}</span>
+                @if (editing() === c.id) {
+                  <label class="fix-label" [attr.for]="'edit-' + c.id">{{ (c.flagged ? 'live.fixLabel' : 'media.editLabel') | t }}</label>
+                  <input [id]="'edit-' + c.id" type="text" [value]="c.text" #ed (keydown.enter)="saveEdit(c, ed.value)" />
+                  <label class="check small"><input type="checkbox" [checked]="consent()" (change)="consent.set(!consent())" />{{ 'consent.send' | t }}</label>
+                  <div class="btn-row">
+                    <button type="button" class="btn btn-teal btn-sm" (click)="saveEdit(c, ed.value)"><app-icon name="check" [size]="18" />{{ 'doc.fixSave' | t }}</button>
+                    @if (c.flagged && isMedia(it)) {
+                      <button type="button" class="btn btn-outline btn-sm" (click)="seek(c)"><app-icon name="play" [size]="16" />{{ 'media.listenAgain' | t }}</button>
+                    }
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="editing.set(null)">{{ 'cancel' | t }}</button>
+                  </div>
+                } @else {
+                  <p lang="ro">{{ c.text }}</p>
+                  <div class="cue-actions">
+                    @if (c.flagged) {
+                      <button type="button" class="link-btn small warn" (click)="startEdit(c)">{{ 'live.unsure' | t }}</button>
+                    } @else {
+                      <button type="button" class="link-btn small" (click)="startEdit(c)"><app-icon name="edit" [size]="16" />{{ 'media.edit' | t }}</button>
+                    }
+                    @if (!it.sample) {
+                      <button type="button" class="link-btn small" (click)="removeCue(c)"><app-icon name="trash" [size]="16" />{{ 'media.delete' | t }}</button>
+                    }
+                  </div>
+                }
+              </div>
+            </li>
+          } @empty {
+            <li class="muted">{{ 'media.noCues' | t }}</li>
+          }
+        </ol>
+      </section>
+    </div>
+  </div>
+} @else {
+  <div class="page">
+    <h1>{{ 'notFound' | t }}</h1>
+    <a routerLink="/transcrieri">{{ 'live.back' | t }}</a>
+  </div>
+}
